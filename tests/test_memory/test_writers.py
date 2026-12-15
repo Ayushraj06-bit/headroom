@@ -233,10 +233,11 @@ class TestClaudeCodeWriter:
     def test_default_path_encodes_windows_user_with_dot(self):
         writer = ClaudeCodeMemoryWriter(project_path=Path(r"C:\Users\john.doe\work"))
 
-        rendered = str(writer.default_path())
-        assert "-C-Users-john.doe-work" in rendered
-        assert "john-doe" not in rendered
-        assert rendered.endswith("MEMORY.md")
+        assert writer.default_path().parts[-3:] == (
+            "C--Users-john-doe-work",
+            "memory",
+            "MEMORY.md",
+        )
 
 
 # =============================================================================

@@ -64,7 +64,7 @@ class ClaudeCodeMemoryWriter(AgentWriter):
         # Try to find Claude Code project memory path
         project_path = self._project_path
         # Claude Code stores per-project memory at:
-        # ~/.claude/projects/-<sanitized-path>/memory/MEMORY.md
+        # ~/.claude/projects/<sanitized-path>/memory/MEMORY.md
         sanitized = encode_claude_project_path(project_path)
         claude_memory_dir = Path.home() / ".claude" / "projects" / sanitized / "memory"
         return claude_memory_dir / "MEMORY.md"

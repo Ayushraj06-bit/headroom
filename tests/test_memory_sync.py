@@ -446,16 +446,24 @@ class TestClaudeCodeAdapter:
         assert fm == {}
         assert body == "Just plain content."
 
-    def test_encode_claude_project_path_windows_user_with_dot(self):
-        assert encode_claude_project_path(r"C:\Users\john.doe\work") == "-C-Users-john.doe-work"
+    @pytest.mark.parametrize(
+        ("project_path", "expected"),
+        [
+            (r"C:\Users\john.doe\work", "C--Users-john-doe-work"),
+            ("C:/Users/me/repo", "C--Users-me-repo"),
+            (r"\\server\share\repo", "--server-share-repo"),
+            ("/home/me/repo", "-home-me-repo"),
+            ("/home/me/my_app.v2", "-home-me-my-app-v2"),
+            ("/Users/me/My Project", "-Users-me-My-Project"),
+        ],
+    )
+    def test_encode_claude_project_path_matches_claude_code(self, project_path, expected):
+        assert encode_claude_project_path(project_path) == expected
 
     def test_get_claude_memory_dir_uses_windows_safe_project_encoding(self):
         memory_dir = get_claude_memory_dir(Path(r"C:\Users\john.doe\work"))
 
-        rendered = str(memory_dir)
-        assert "-C-Users-john.doe-work" in rendered
-        assert "john-doe" not in rendered
-        assert rendered.endswith("memory")
+        assert memory_dir.parts[-2:] == ("C--Users-john-doe-work", "memory")
 
     def test_get_claude_memory_dir_honors_claude_config_dir(self, tmp_path, monkeypatch):
         monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude-config"))

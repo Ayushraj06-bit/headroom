@@ -40,18 +40,16 @@ def _sanitize_for_filename(text: str) -> str:
 
 
 def encode_claude_project_path(project_path: Path | str) -> str:
-    """Encode a project path the way Claude Code names project directories.
+    r"""Encode a project path the way Claude Code names project directories.
 
-    POSIX absolute paths naturally become ``-Users-me-repo``. Windows drive
-    paths should become ``-C-Users-me-repo`` rather than ``C:-Users-me-repo``.
+    Claude Code replaces every character outside ``[A-Za-z0-9]`` with ``-``:
+    ``/home/me/my_app`` becomes ``-home-me-my-app`` and ``C:\Users\me\repo``
+    becomes ``C--Users-me-repo``. Any other spelling names a directory that
+    Claude Code never reads.
     """
-    rendered = str(project_path)
-    drive_match = re.match(r"^([A-Za-z]):[\\/](.*)$", rendered)
-    if drive_match:
-        drive, rest = drive_match.groups()
-        rest = rest.replace("\\", "-").replace("/", "-")
-        return f"-{drive.upper()}-{rest}" if rest else f"-{drive.upper()}"
-    return rendered.replace("/", "-").replace("\\", "-")
+    # Not handled: Claude Code truncates names over 200 characters and appends
+    # a hash, so deeper project paths still miss.
+    return re.sub(r"[^A-Za-z0-9]", "-", str(project_path))
 
 
 def _parse_frontmatter(content: str) -> tuple[dict[str, str], str]:
@@ -311,7 +309,7 @@ def get_claude_memory_dir(project_path: Path | None = None) -> Path:
     """Get the Claude Code memory directory for a project.
 
     Claude Code stores per-project memory at:
-        ~/.claude/projects/-<sanitized-path>/memory/
+        ~/.claude/projects/<sanitized-path>/memory/
     (under ``$CLAUDE_CONFIG_DIR`` instead of ``~/.claude`` when that is set).
     """
     project = project_path or Path.cwd()
